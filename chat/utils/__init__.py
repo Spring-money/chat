@@ -157,6 +157,11 @@ def get_user_settings():
     return user_doc
 
 
+def room_members(members):
+    """Exact member emails of a room's comma-separated members field (a substring test would let a@x.com match ba@x.com)."""
+    return [m.strip() for m in (members or '').split(',') if m.strip()]
+
+
 def get_room_detail(room):
     """Get a room's details
 
@@ -189,7 +194,7 @@ def is_user_allowed_in_room(room, email, user=None):
     if frappe.session.user == "Guest" and room_detail and room_detail.guest != email:
         return False
 
-    if frappe.session.user != "Guest" and room_detail and room_detail.type != 'Guest' and email not in room_detail.members:
+    if frappe.session.user != "Guest" and room_detail and room_detail.type != 'Guest' and email not in room_members(room_detail.members):
         return False
 
     return True
