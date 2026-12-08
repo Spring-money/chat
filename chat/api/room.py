@@ -1,6 +1,6 @@
 import frappe
 from frappe import _
-from chat.utils import get_full_name
+from chat.utils import get_full_name, room_members
 import ast
 from typing import List, Dict
 
@@ -25,6 +25,8 @@ def get(email: str) -> List[Dict]:
     user_rooms = []
 
     for room in all_rooms:
+        if room['type'] != 'Guest' and email not in room_members(room['members']):
+            continue  # the like filter is only a pre-filter
         if room['type'] == 'Direct':
             members = room['members'].split(', ')
             room['room_name'] = get_full_name(
@@ -59,12 +61,12 @@ def create_private(room_name, users, type):
         room_doctype = frappe.qb.DocType("Chat Room")
         direct_room_exists = (
             frappe.qb.from_(room_doctype)
-            .select("name")
+            .select("members")
             .where(room_doctype.type == "Direct")
             .where(room_doctype.members.like(f"%{users[0]}%"))
             .where(room_doctype.members.like(f"%{users[1]}%"))
         ).run(as_dict=True)
-        if direct_room_exists:
+        if any(set(room_members(r.members)) == set(users) for r in direct_room_exists):
             frappe.throw(title="Error", msg=_("Direct Room already exists!"))
 
     room_doc = get_private_room_doc(room_name, members, type).insert(ignore_permissions=True)
